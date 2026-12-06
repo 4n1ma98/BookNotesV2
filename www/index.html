@@ -1,0 +1,2418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#192231" />
+  <title>Escritos</title>
+  <script src="./vendor/tailwindcss.js"></script>
+  <script src="./vendor/react.production.min.js"></script>
+  <script src="./vendor/react-dom.production.min.js"></script>
+  <script src="./vendor/babel.min.js"></script>
+  <style>
+    :root {
+      --bg-app: #192231;
+      --bg-surface: #1f2a3c;
+      --bg-subtle: #263348;
+      --border-color: #32415a;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --accent: #7cb3f8;
+      --accent-fg: #0f172a;
+      --accent-soft: rgba(124, 179, 248, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      overscroll-behavior-y: none;
+    }
+
+    .app-bg { background-color: var(--bg-app); color: var(--text-primary); }
+    .surface-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+    }
+    .subtle-box {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+    }
+    .text-main { color: var(--text-primary); }
+    .text-muted { color: var(--text-secondary); }
+    .border-theme { border-color: var(--border-color); }
+    .accent-bg {
+      background-color: var(--accent);
+      color: var(--accent-fg);
+    }
+    .accent-text { color: var(--accent); }
+    .accent-border { border-color: var(--accent); }
+    .accent-soft-bg {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    input, select, textarea {
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    input::placeholder, textarea::placeholder {
+      color: var(--text-secondary);
+      opacity: 0.75;
+    }
+
+    .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 9999px; }
+  </style>
+</head>
+<body class="app-bg min-h-screen">
+  <div id="root"></div>
+
+  <script>
+    window.onerror = function (msg, url, lineNo) {
+      var root = document.getElementById('root');
+      if (root && !root.innerHTML.trim()) {
+        root.innerHTML = '<div style="padding:20px;font-family:sans-serif;color:#f87171;">' +
+          '<strong>Error al iniciar Escritos:</strong><br/>' + msg + ' (Línea ' + lineNo + ')</div>';
+      }
+      return false;
+    };
+
+    window.addEventListener('DOMContentLoaded', function () {
+      if (!window.React || !window.ReactDOM || !window.Babel) {
+        var root = document.getElementById('root');
+        if (root) {
+          root.innerHTML = '<div style="padding:24px;font-family:sans-serif;color:#f1f5f9;line-height:1.5;">' +
+            '<strong>Faltan las librerías locales en <code>www/vendor/</code></strong><br/>' +
+            'GitHub Actions las descarga automáticamente al compilar el APK. Si estás probando en local, ejecuta <code>descargar-cdn.sh</code> o <code>descargar-cdn.bat</code>.</div>';
+        }
+      }
+    });
+  </script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // -------------------------------------------------------------------------
+    // 1. Sistema de Temas 2x2 (Masculino/Femenino x Oscuro/Claro)
+    // -------------------------------------------------------------------------
+    const THEME_STORAGE_KEY = 'app_escritos_theme_v1';
+
+    const THEMES = {
+      masculino: {
+        oscuro: {
+          '--bg-app': '#192231',
+          '--bg-surface': '#1f2a3c',
+          '--bg-subtle': '#263348',
+          '--border-color': '#32415a',
+          '--text-primary': '#f1f5f9',
+          '--text-secondary': '#94a3b8',
+          '--accent': '#7cb3f8',
+          '--accent-fg': '#0f172a',
+          '--accent-soft': 'rgba(124, 179, 248, 0.14)',
+        },
+        claro: {
+          '--bg-app': '#f4f6fa',
+          '--bg-surface': '#ffffff',
+          '--bg-subtle': '#eef2f7',
+          '--border-color': '#cbd5e1',
+          '--text-primary': '#0f172a',
+          '--text-secondary': '#475569',
+          '--accent': '#2563eb',
+          '--accent-fg': '#ffffff',
+          '--accent-soft': 'rgba(37, 99, 235, 0.10)',
+        },
+      },
+      femenino: {
+        oscuro: {
+          '--bg-app': '#1e1824',
+          '--bg-surface': '#272030',
+          '--bg-subtle': '#32293d',
+          '--border-color': '#463a54',
+          '--text-primary': '#fdf2f8',
+          '--text-secondary': '#cbd5e1',
+          '--accent': '#f48fb1',
+          '--accent-fg': '#1e1824',
+          '--accent-soft': 'rgba(244, 143, 177, 0.15)',
+        },
+        claro: {
+          '--bg-app': '#fdf6f9',
+          '--bg-surface': '#ffffff',
+          '--bg-subtle': '#fceef4',
+          '--border-color': '#f3d1e0',
+          '--text-primary': '#1f1623',
+          '--text-secondary': '#64536b',
+          '--accent': '#db2777',
+          '--accent-fg': '#ffffff',
+          '--accent-soft': 'rgba(219, 39, 119, 0.10)',
+        },
+      },
+    };
+
+    function applyThemeVars(gender, brightness) {
+      const palette = (THEMES[gender] && THEMES[gender][brightness]) || THEMES.masculino.oscuro;
+      const root = document.documentElement;
+      Object.entries(palette).forEach(([k, v]) => root.style.setProperty(k, v));
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', palette['--bg-app']);
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. Utilidades e Identificadores
+    // -------------------------------------------------------------------------
+    function genId(prefix) {
+      if (window.crypto && crypto.randomUUID) {
+        return `${prefix}_${crypto.randomUUID()}`;
+      }
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+
+    function normalizeLibro(raw) {
+      const now = new Date().toISOString();
+      const tipoDivision = raw.tipoDivision === 'capitulos' ? 'capitulos' : 'paginas';
+      return {
+        id: raw.id || genId('lib'),
+        nombre: String(raw.nombre || '').trim(),
+        tieneSublibros: Boolean(raw.tieneSublibros),
+        tipoDivision,
+        createdAt: raw.createdAt || now,
+        updatedAt: raw.updatedAt || now,
+        tipoUnidad: tipoDivision,
+      };
+    }
+
+    function normalizeSublibro(raw) {
+      const now = new Date().toISOString();
+      return {
+        id: raw.id || genId('sub'),
+        libroId: String(raw.libroId || ''),
+        nombre: String(raw.nombre || '').trim(),
+        orden: Number.isFinite(Number(raw.orden)) ? Number(raw.orden) : 1,
+        createdAt: raw.createdAt || now,
+        updatedAt: raw.updatedAt || now,
+      };
+    }
+
+    function normalizeEscrito(raw) {
+      const now = new Date().toISOString();
+      const u = raw.unidad !== undefined && raw.unidad !== null && String(raw.unidad).trim() !== ''
+        ? String(raw.unidad).trim()
+        : null;
+      const su = raw.subunidad !== undefined && raw.subunidad !== null && String(raw.subunidad).trim() !== ''
+        ? (Number.isFinite(Number(raw.subunidad)) && String(Number(raw.subunidad)) === String(raw.subunidad).trim()
+            ? Number(raw.subunidad)
+            : String(raw.subunidad).trim())
+        : null;
+      return {
+        id: raw.id || genId('esc'),
+        libroId: String(raw.libroId || ''),
+        sublibroId: raw.sublibroId ? String(raw.sublibroId) : null,
+        unidad: u,
+        subunidad: su,
+        contenido: String(raw.contenido || '').trim(),
+        createdAt: raw.createdAt || now,
+        updatedAt: raw.updatedAt || now,
+      };
+    }
+
+    function normalizeTombstone(raw) {
+      return {
+        id: String(raw.id),
+        entityType: String(raw.entityType),
+        deletedAt: raw.deletedAt || new Date().toISOString(),
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. Persistencia Multi-Capa: IndexedDB (AppEscritosDB) + Espejo localStorage
+    // -------------------------------------------------------------------------
+    const DB_NAME = 'AppEscritosDB';
+    const DB_VERSION = 1;
+    const STORES = ['libros', 'sublibros', 'escritos', 'tombstones'];
+    const MIRROR_KEY = 'app_escritos_mirror_v1';
+
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('IndexedDB no disponible'));
+          return;
+        }
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          STORES.forEach((storeName) => {
+            if (!db.objectStoreNames.contains(storeName)) {
+              db.createObjectStore(storeName, { keyPath: 'id' });
+            }
+          });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function saveMirror(state) {
+      try {
+        localStorage.setItem(MIRROR_KEY, JSON.stringify({
+          schemaVersion: 1,
+          app: 'AppEscritos',
+          savedAt: new Date().toISOString(),
+          data: state,
+        }));
+      } catch (e) {
+        console.warn('No se pudo actualizar el espejo local:', e);
+      }
+    }
+
+    function loadMirror() {
+      try {
+        const raw = localStorage.getItem(MIRROR_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.data) {
+          return {
+            libros: (parsed.data.libros || []).map(normalizeLibro),
+            sublibros: (parsed.data.sublibros || []).map(normalizeSublibro),
+            escritos: (parsed.data.escritos || []).map(normalizeEscrito),
+            tombstones: (parsed.data.tombstones || []).map(normalizeTombstone),
+          };
+        }
+      } catch (e) {
+        console.warn('Error leyendo espejo local:', e);
+      }
+      return null;
+    }
+
+    async function loadAllFromDB() {
+      try {
+        const db = await openDatabase();
+        const result = {};
+        await Promise.all(
+          STORES.map(
+            (storeName) =>
+              new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readonly');
+                const store = tx.objectStore(storeName);
+                const req = store.getAll();
+                req.onsuccess = () => {
+                  result[storeName] = req.result || [];
+                  resolve();
+                };
+                req.onerror = () => reject(req.error);
+              })
+          )
+        );
+        db.close();
+
+        const normalized = {
+          libros: (result.libros || []).map(normalizeLibro),
+          sublibros: (result.sublibros || []).map(normalizeSublibro),
+          escritos: (result.escritos || []).map(normalizeEscrito),
+          tombstones: (result.tombstones || []).map(normalizeTombstone),
+        };
+
+        if (
+          normalized.libros.length === 0 &&
+          normalized.escritos.length === 0 &&
+          normalized.tombstones.length === 0
+        ) {
+          const mirror = loadMirror();
+          if (mirror && (mirror.libros.length > 0 || mirror.escritos.length > 0)) {
+            await replaceAllInDB(mirror);
+            return mirror;
+          }
+        }
+
+        saveMirror(normalized);
+        return normalized;
+      } catch (e) {
+        const mirror = loadMirror();
+        if (mirror) return mirror;
+        return { libros: [], sublibros: [], escritos: [], tombstones: [] };
+      }
+    }
+
+    async function putRecords(storeName, records) {
+      if (!records || records.length === 0) return;
+      try {
+        const db = await openDatabase();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readwrite');
+          const store = tx.objectStore(storeName);
+          records.forEach((rec) => store.put(rec));
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      } catch (e) {
+        console.warn('Error escribiendo en IndexedDB:', e);
+      }
+    }
+
+    async function deleteRecords(storeName, ids) {
+      if (!ids || ids.length === 0) return;
+      try {
+        const db = await openDatabase();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readwrite');
+          const store = tx.objectStore(storeName);
+          ids.forEach((id) => store.delete(id));
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      } catch (e) {
+        console.warn('Error eliminando en IndexedDB:', e);
+      }
+    }
+
+    async function replaceAllInDB(data) {
+      try {
+        const db = await openDatabase();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORES, 'readwrite');
+          STORES.forEach((s) => tx.objectStore(s).clear());
+          (data.libros || []).forEach((r) => tx.objectStore('libros').put(r));
+          (data.sublibros || []).forEach((r) => tx.objectStore('sublibros').put(r));
+          (data.escritos || []).forEach((r) => tx.objectStore('escritos').put(r));
+          (data.tombstones || []).forEach((r) => tx.objectStore('tombstones').put(r));
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      } catch (e) {
+        console.warn('Error reemplazando base IndexedDB:', e);
+      }
+      saveMirror(data);
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. Iconos SVG Minimalistas
+    // -------------------------------------------------------------------------
+    const IconBookOpen = ({ className = 'w-5 h-5' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+      </svg>
+    );
+
+    const IconHome = ({ className = 'w-5 h-5' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        <polyline points="9 22 9 12 15 12 15 22" />
+      </svg>
+    );
+
+    const IconSun = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+      </svg>
+    );
+
+    const IconMoon = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+      </svg>
+    );
+
+    const IconDatabase = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <ellipse cx="12" cy="5" rx="9" ry="3" />
+        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+      </svg>
+    );
+
+    const IconSearch = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+    );
+
+    const IconEye = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+    );
+
+    const IconEdit = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+      </svg>
+    );
+
+    const IconTrash = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="3 6 5 6 21 6" />
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      </svg>
+    );
+
+    const IconPlus = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="5" y1="12" x2="19" y2="12" />
+      </svg>
+    );
+
+    const IconX = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </svg>
+    );
+
+    const IconCheck = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+    );
+
+    const IconDownload = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="7 10 12 15 17 10" />
+        <line x1="12" y1="15" x2="12" y2="3" />
+      </svg>
+    );
+
+    const IconCopy = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+      </svg>
+    );
+
+    const IconShare = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="18" cy="5" r="3" />
+        <circle cx="6" cy="12" r="3" />
+        <circle cx="18" cy="19" r="3" />
+        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+      </svg>
+    );
+
+    const IconUpload = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="17 8 12 3 7 8" />
+        <line x1="12" y1="3" x2="12" y2="15" />
+      </svg>
+    );
+
+    // -------------------------------------------------------------------------
+    // 5. Cabecera Superior
+    // -------------------------------------------------------------------------
+    function Header({ gender, brightness, onToggleGender, onToggleBrightness, onOpenBackup }) {
+      const nextPaletteDotColor = gender === 'masculino' ? '#F48FB1' : '#3B82F6';
+
+      return (
+        <header className="sticky top-0 z-30 app-bg border-b border-theme pt-safe">
+          <div className="max-w-xl mx-auto px-4 h-14 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg accent-soft-bg flex items-center justify-center">
+                <IconBookOpen className="w-4 h-4 accent-text" />
+              </div>
+              <h1 className="text-lg font-bold tracking-tight text-main">Escritos</h1>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onToggleGender}
+                title="Cambiar paleta"
+                aria-label="Cambiar paleta"
+                className="w-9 h-9 rounded-xl subtle-box flex items-center justify-center active:scale-95 transition-transform"
+              >
+                <span
+                  className="w-3 h-3 rounded-full block"
+                  style={{ backgroundColor: nextPaletteDotColor }}
+                />
+              </button>
+
+              <button
+                type="button"
+                onClick={onToggleBrightness}
+                title={brightness === 'oscuro' ? 'Modo claro' : 'Modo oscuro'}
+                aria-label="Cambiar brillo"
+                className="w-9 h-9 rounded-xl subtle-box flex items-center justify-center text-muted hover:text-main active:scale-95 transition-transform"
+              >
+                {brightness === 'oscuro' ? <IconSun className="w-4 h-4" /> : <IconMoon className="w-4 h-4" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenBackup}
+                title="Respaldo y Snapshots"
+                aria-label="Respaldo y Snapshots"
+                className="relative w-9 h-9 rounded-xl subtle-box flex items-center justify-center text-muted hover:text-main active:scale-95 transition-transform"
+              >
+                <IconDatabase className="w-4 h-4" />
+                <span
+                  className="w-2 h-2 rounded-full absolute top-1.5 right-1.5"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                />
+              </button>
+            </div>
+          </div>
+        </header>
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. Modales Centrados
+    // -------------------------------------------------------------------------
+    function ReadEscritoModal({ escrito, locationLabel, onClose, onEdit }) {
+      if (!escrito) return null;
+      return (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[1px] flex items-center justify-center p-4"
+          onClick={onClose}
+        >
+          <div
+            className="w-full max-w-md surface-card rounded-2xl p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <span className="inline-block text-xs font-semibold px-2.5 py-1 rounded-lg accent-soft-bg">
+                  {locationLabel}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-8 h-8 rounded-lg subtle-box flex items-center justify-center text-muted hover:text-main shrink-0"
+              >
+                <IconX className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="max-h-[55vh] overflow-y-auto subtle-box rounded-xl p-3.5 text-sm text-main leading-relaxed whitespace-pre-wrap break-words">
+              {escrito.contenido}
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onEdit(escrito);
+                }}
+                className="px-4 py-2 rounded-xl subtle-box text-sm font-medium text-main flex items-center gap-1.5 active:scale-95 transition-transform"
+              >
+                <IconEdit className="w-3.5 h-3.5 accent-text" />
+                Editar
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 rounded-xl accent-bg text-sm font-semibold active:scale-95 transition-transform"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function WriteModal({ libros, sublibros, initialEscrito, defaultLibroId, onClose, onSave }) {
+      const isEditing = Boolean(initialEscrito);
+      const firstLibroId = initialEscrito?.libroId || (defaultLibroId && defaultLibroId !== 'todos' ? defaultLibroId : (libros[0]?.id || ''));
+
+      const [libroId, setLibroId] = useState(firstLibroId);
+      const [sublibroId, setSublibroId] = useState(initialEscrito?.sublibroId || '');
+      const [unidad, setUnidad] = useState(initialEscrito?.unidad ?? '');
+      const [subunidad, setSubunidad] = useState(initialEscrito?.subunidad !== null && initialEscrito?.subunidad !== undefined ? String(initialEscrito.subunidad) : '');
+      const [contenido, setContenido] = useState(initialEscrito?.contenido || '');
+      const [error, setError] = useState('');
+
+      const selectedLibro = useMemo(() => libros.find((l) => l.id === libroId), [libros, libroId]);
+      const availableSublibros = useMemo(
+        () => sublibros.filter((s) => s.libroId === libroId).sort((a, b) => a.orden - b.orden),
+        [sublibros, libroId]
+      );
+
+      useEffect(() => {
+        if (!selectedLibro || !selectedLibro.tieneSublibros) {
+          setSublibroId('');
+        } else if (availableSublibros.length > 0 && !availableSublibros.some((s) => s.id === sublibroId)) {
+          setSublibroId(availableSublibros[0].id);
+        }
+      }, [selectedLibro, availableSublibros]);
+
+      const unitLabel = selectedLibro?.tipoDivision === 'capitulos' ? 'Capítulo' : 'Página';
+      const subUnitLabel = selectedLibro?.tipoDivision === 'capitulos' ? 'Verso' : 'Párrafo';
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        setError('');
+
+        if (!libroId) {
+          setError('Selecciona un libro primero.');
+          return;
+        }
+        if (selectedLibro?.tieneSublibros && availableSublibros.length > 0 && !sublibroId) {
+          setError('Selecciona un sublibro.');
+          return;
+        }
+        if (!unidad.trim() && !subunidad.trim()) {
+          setError(`Ingresa al menos ${unitLabel.toLowerCase()} o ${subUnitLabel.toLowerCase()}.`);
+          return;
+        }
+        if (!contenido.trim()) {
+          setError('Escribe el contenido de la nota.');
+          return;
+        }
+
+        onSave({
+          id: initialEscrito?.id,
+          libroId,
+          sublibroId: selectedLibro?.tieneSublibros ? (sublibroId || null) : null,
+          unidad: unidad.trim() || null,
+          subunidad: subunidad.trim() || null,
+          contenido: contenido.trim(),
+          createdAt: initialEscrito?.createdAt,
+        });
+        onClose();
+      };
+
+      return (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[1px] flex items-center justify-center p-4"
+          onClick={onClose}
+        >
+          <div
+            className="w-full max-w-md surface-card rounded-2xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-bold text-main">
+                {isEditing ? 'Editar escrito' : 'Nuevo escrito'}
+              </h2>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-8 h-8 rounded-lg subtle-box flex items-center justify-center text-muted hover:text-main"
+              >
+                <IconX className="w-4 h-4" />
+              </button>
+            </div>
+
+            {libros.length === 0 ? (
+              <div className="text-sm text-muted py-4 text-center">
+                Registra al menos un libro en la pestaña <strong>Registrar</strong> antes de añadir escritos.
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-3.5">
+                <div>
+                  <label className="block text-xs font-medium text-muted mb-1">Libro *</label>
+                  <select
+                    value={libroId}
+                    onChange={(e) => setLibroId(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl text-sm"
+                  >
+                    {libros.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {selectedLibro?.tieneSublibros && (
+                  <div>
+                    <label className="block text-xs font-medium text-muted mb-1">Sublibro *</label>
+                    <select
+                      value={sublibroId}
+                      onChange={(e) => setSublibroId(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl text-sm"
+                    >
+                      {availableSublibros.length === 0 && (
+                        <option value="">Sin sublibros registrados</option>
+                      )}
+                      {availableSublibros.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.nombre}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-xs font-medium text-muted mb-1">
+                      {unitLabel}
+                    </label>
+                    <input
+                      type="text"
+                      value={unidad}
+                      onChange={(e) => setUnidad(e.target.value)}
+                      placeholder={selectedLibro?.tipoDivision === 'capitulos' ? 'Ej. 4, 10A' : 'Ej. 14, 1A'}
+                      className="w-full h-10 px-3 rounded-xl text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-muted mb-1">
+                      {subUnitLabel}
+                    </label>
+                    <input
+                      type="text"
+                      value={subunidad}
+                      onChange={(e) => setSubunidad(e.target.value)}
+                      placeholder={selectedLibro?.tipoDivision === 'capitulos' ? 'Ej. 12, 1-5' : 'Ej. 148'}
+                      className="w-full h-10 px-3 rounded-xl text-sm"
+                    />
+                  </div>
+                </div>
+                <p className="text-[11px] text-muted -mt-1.5">
+                  Obligatorio completar al menos {unitLabel.toLowerCase()} o {subUnitLabel.toLowerCase()}.
+                </p>
+
+                <div>
+                  <label className="block text-xs font-medium text-muted mb-1">Nota / Escrito *</label>
+                  <textarea
+                    rows={4}
+                    value={contenido}
+                    onChange={(e) => setContenido(e.target.value)}
+                    placeholder="Escribe aquí tu cita o nota..."
+                    className="w-full p-3 rounded-xl text-sm resize-none"
+                  />
+                </div>
+
+                {error && (
+                  <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2">
+                    {error}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-4 py-2.5 rounded-xl subtle-box text-sm font-medium text-muted hover:text-main"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl accent-bg text-sm font-semibold flex items-center gap-1.5 active:scale-95 transition-transform"
+                  >
+                    <IconCheck className="w-4 h-4" />
+                    {isEditing ? 'Guardar cambios' : 'Guardar escrito'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function EditBookModal({ libro, existingSublibros, onClose, onSave }) {
+      const [nombre, setNombre] = useState(libro.nombre);
+      const [tieneSublibros, setTieneSublibros] = useState(Boolean(libro.tieneSublibros));
+      const [tipoDivision, setTipoDivision] = useState(libro.tipoDivision || 'paginas');
+      const [subs, setSubs] = useState(() =>
+        existingSublibros
+          .slice()
+          .sort((a, b) => a.orden - b.orden)
+          .map((s) => ({ ...s }))
+      );
+      const [newSubName, setNewSubName] = useState('');
+      const [error, setError] = useState('');
+
+      const handleAddSub = () => {
+        const clean = newSubName.trim();
+        if (!clean) return;
+        setSubs((prev) => [
+          ...prev,
+          normalizeSublibro({
+            libroId: libro.id,
+            nombre: clean,
+            orden: prev.length + 1,
+          }),
+        ]);
+        setNewSubName('');
+      };
+
+      const handleRemoveSub = (id) => {
+        setSubs((prev) => prev.filter((s) => s.id !== id).map((s, idx) => ({ ...s, orden: idx + 1 })));
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!nombre.trim()) {
+          setError('El nombre del libro es obligatorio.');
+          return;
+        }
+        onSave(
+          normalizeLibro({
+            ...libro,
+            nombre: nombre.trim(),
+            tieneSublibros,
+            tipoDivision,
+            updatedAt: new Date().toISOString(),
+          }),
+          tieneSublibros ? subs.map((s, idx) => ({ ...s, orden: idx + 1 })) : []
+        );
+        onClose();
+      };
+
+      return (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[1px] flex items-center justify-center p-4"
+          onClick={onClose}
+        >
+          <div
+            className="w-full max-w-md surface-card rounded-2xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-bold text-main">Editar libro</h2>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-8 h-8 rounded-lg subtle-box flex items-center justify-center text-muted hover:text-main"
+              >
+                <IconX className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-muted mb-1">Nombre del libro *</label>
+                <input
+                  type="text"
+                  value={nombre}
+                  onChange={(e) => setNombre(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl text-sm"
+                />
+              </div>
+
+              <div className="subtle-box rounded-xl p-3.5 flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-medium text-main">¿Tiene sublibros?</div>
+                  <div className="text-xs text-muted">
+                    Para obras como la Biblia (en Inicio solo aparecerá el libro principal).
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTieneSublibros((v) => !v)}
+                  className={`w-12 h-6 rounded-full transition-colors p-0.5 shrink-0 ${
+                    tieneSublibros ? 'accent-bg' : 'bg-slate-600'
+                  }`}
+                >
+                  <span
+                    className={`block w-5 h-5 rounded-full bg-white transition-transform ${
+                      tieneSublibros ? 'translate-x-6' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-muted mb-1.5">Organización</label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setTipoDivision('paginas')}
+                    className={`h-10 rounded-xl text-sm font-medium border transition-colors ${
+                      tipoDivision === 'paginas'
+                        ? 'accent-soft-bg accent-border font-semibold'
+                        : 'subtle-box text-muted'
+                    }`}
+                  >
+                    Por páginas
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTipoDivision('capitulos')}
+                    className={`h-10 rounded-xl text-sm font-medium border transition-colors ${
+                      tipoDivision === 'capitulos'
+                        ? 'accent-soft-bg accent-border font-semibold'
+                        : 'subtle-box text-muted'
+                    }`}
+                  >
+                    Por capítulos
+                  </button>
+                </div>
+              </div>
+
+              {tieneSublibros && (
+                <div className="subtle-box rounded-xl p-3.5 space-y-2.5">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-muted">
+                    SUBLIBROS ({subs.length})
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={newSubName}
+                      onChange={(e) => setNewSubName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddSub();
+                        }
+                      }}
+                      placeholder="Añadir sublibro (ej. Génesis)..."
+                      className="flex-1 h-10 px-3 rounded-xl text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddSub}
+                      title="Agregar sublibro"
+                      className="w-10 h-10 rounded-xl accent-bg flex items-center justify-center shrink-0 active:scale-95 transition-transform"
+                    >
+                      <IconPlus className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {subs.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {subs.map((s) => (
+                        <span
+                          key={s.id}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg surface-card text-xs text-main"
+                        >
+                          {s.nombre}
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveSub(s.id)}
+                            className="text-muted hover:text-red-400"
+                          >
+                            <IconX className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {error && (
+                <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2">
+                  {error}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2.5 rounded-xl subtle-box text-sm font-medium text-muted hover:text-main"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl accent-bg text-sm font-semibold flex items-center gap-1.5 active:scale-95 transition-transform"
+                >
+                  <IconCheck className="w-4 h-4" />
+                  Guardar cambios
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    function ConfirmModal({ title, onCancel, onConfirm }) {
+      return (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[1px] flex items-center justify-center p-4"
+          onClick={onCancel}
+        >
+          <div
+            className="w-full max-w-xs surface-card rounded-2xl p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-bold text-main text-center">{title}</h3>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={onCancel}
+                className="h-10 rounded-xl subtle-box text-sm font-medium text-main active:scale-95 transition-transform"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={onConfirm}
+                className="h-10 rounded-xl bg-red-500 text-white text-sm font-semibold active:scale-95 transition-transform"
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function BackupModal({ data, onClose, onImportSnapshot }) {
+      const [importText, setImportText] = useState('');
+      const [importMode, setImportMode] = useState('replace'); // 'replace' activo por defecto a la izquierda
+      const [statusMsg, setStatusMsg] = useState(null);
+      const fileInputRef = useRef(null);
+
+      const getNativePlugins = () => {
+        const cap = window.Capacitor;
+        if (!cap || !cap.Plugins) return {};
+        return {
+          Filesystem: cap.Plugins.Filesystem || null,
+          Share: cap.Plugins.Share || null,
+          isNative:
+            typeof cap.isNativePlatform === 'function'
+              ? cap.isNativePlatform()
+              : Boolean(cap.Plugins.Filesystem),
+        };
+      };
+
+      const buildSnapshotPayload = () => ({
+        schemaVersion: 1,
+        app: 'AppEscritos',
+        exportedAt: new Date().toISOString(),
+        data: {
+          libros: data.libros.map(normalizeLibro),
+          sublibros: data.sublibros.map(normalizeSublibro),
+          escritos: data.escritos.map(normalizeEscrito),
+          tombstones: data.tombstones.map(normalizeTombstone),
+        },
+      });
+
+      const handleDownloadJSON = async () => {
+        const jsonStr = JSON.stringify(buildSnapshotPayload(), null, 2);
+        const dateStr = new Date().toISOString().slice(0, 10);
+        const filename = `app-escritos-snapshot-${dateStr}.json`;
+        const { Filesystem, isNative } = getNativePlugins();
+
+        // 1. Ruta nativa Android mediante @capacitor/filesystem
+        if (isNative && Filesystem) {
+          try {
+            try {
+              if (typeof Filesystem.requestPermissions === 'function') {
+                await Filesystem.requestPermissions();
+              }
+            } catch (_) {}
+
+            try {
+              await Filesystem.writeFile({
+                path: `Download/${filename}`,
+                data: jsonStr,
+                directory: 'EXTERNAL_STORAGE',
+                encoding: 'utf8',
+                recursive: true,
+              });
+              setStatusMsg({
+                type: 'ok',
+                text: `JSON guardado en Descargas (${filename}).`,
+              });
+              return;
+            } catch (extErr) {
+              // Android 13+ Scoped Storage: guardar en Documentos sin requerir permisos especiales
+              await Filesystem.writeFile({
+                path: filename,
+                data: jsonStr,
+                directory: 'DOCUMENTS',
+                encoding: 'utf8',
+                recursive: true,
+              });
+              setStatusMsg({
+                type: 'ok',
+                text: `JSON guardado en Documentos (${filename}).`,
+              });
+              return;
+            }
+          } catch (nativeErr) {
+            setStatusMsg({
+              type: 'err',
+              text: `No se pudo guardar el JSON en Android: ${nativeErr?.message || 'Error de almacenamiento'}`,
+            });
+            return;
+          }
+        }
+
+        // 2. Respaldo para navegador web
+        try {
+          const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          setStatusMsg({ type: 'ok', text: 'Respaldo JSON descargado.' });
+        } catch (err) {
+          setStatusMsg({ type: 'err', text: 'No se pudo descargar el archivo JSON.' });
+        }
+      };
+
+      const handleCopyJSON = async () => {
+        const jsonStr = JSON.stringify(buildSnapshotPayload(), null, 2);
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(jsonStr);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = jsonStr;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+          setStatusMsg({ type: 'ok', text: 'JSON copiado al portapapeles.' });
+        } catch (err) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = jsonStr;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            setStatusMsg({ type: 'ok', text: 'JSON copiado al portapapeles.' });
+          } catch (fallbackErr) {
+            setStatusMsg({ type: 'err', text: 'No se pudo copiar el JSON.' });
+          }
+        }
+      };
+
+      const handleShareJSON = async () => {
+        const jsonStr = JSON.stringify(buildSnapshotPayload(), null, 2);
+        const dateStr = new Date().toISOString().slice(0, 10);
+        const filename = `app-escritos-snapshot-${dateStr}.json`;
+        const { Filesystem, Share, isNative } = getNativePlugins();
+
+        // 1. Compartir archivo .json nativo en Android vía Cache + FileProvider (@capacitor/share)
+        if (isNative && Filesystem && Share) {
+          try {
+            const writeRes = await Filesystem.writeFile({
+              path: filename,
+              data: jsonStr,
+              directory: 'CACHE',
+              encoding: 'utf8',
+              recursive: true,
+            });
+
+            let fileUri = writeRes && writeRes.uri;
+            if (!fileUri && typeof Filesystem.getUri === 'function') {
+              const uriRes = await Filesystem.getUri({
+                path: filename,
+                directory: 'CACHE',
+              });
+              fileUri = uriRes && uriRes.uri;
+            }
+
+            if (!fileUri) {
+              throw new Error('No se obtuvo la URI temporal del archivo JSON.');
+            }
+
+            try {
+              await Share.share({
+                title: filename,
+                files: [fileUri],
+                dialogTitle: 'Compartir respaldo JSON',
+              });
+            } catch (_) {
+              await Share.share({
+                title: filename,
+                url: fileUri,
+                dialogTitle: 'Compartir respaldo JSON',
+              });
+            }
+
+            setStatusMsg({ type: 'ok', text: 'Hoja nativa de compartir abierta.' });
+            return;
+          } catch (err) {
+            const msg = String(err?.message || '').toLowerCase();
+            if (!msg.includes('cancel') && !msg.includes('abort')) {
+              setStatusMsg({
+                type: 'err',
+                text: `No se pudo compartir el archivo JSON: ${err?.message || 'Error nativo'}`,
+              });
+            }
+            return;
+          }
+        }
+
+        // 2. Respaldo para navegador web
+        try {
+          if (navigator.share) {
+            const file = new File([jsonStr], filename, { type: 'application/json' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({ title: 'Respaldo Escritos (JSON)', files: [file] });
+            } else {
+              await navigator.share({ title: 'Respaldo Escritos (JSON)', text: jsonStr });
+            }
+            setStatusMsg({ type: 'ok', text: 'JSON compartido correctamente.' });
+          } else {
+            await handleCopyJSON();
+          }
+        } catch (err) {
+          if (err && err.name !== 'AbortError') {
+            setStatusMsg({ type: 'err', text: 'No se pudo compartir el JSON.' });
+          }
+        }
+      };
+
+      const handleFileUpload = (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          setImportText(String(ev.target?.result || ''));
+          setStatusMsg(null);
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      };
+
+      const handleProcessImport = async () => {
+        const raw = importText.trim();
+        if (!raw) {
+          setStatusMsg({ type: 'err', text: 'Pega o carga un archivo JSON primero.' });
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          if (
+            !parsed ||
+            !parsed.data ||
+            (parsed.app !== 'AppEscritos' && parsed.app !== 'AppParaEscritos') ||
+            !Array.isArray(parsed.data.libros) ||
+            !Array.isArray(parsed.data.escritos)
+          ) {
+            setStatusMsg({
+              type: 'err',
+              text: 'El JSON no corresponde a un respaldo válido de AppEscritos.',
+            });
+            return;
+          }
+
+          await onImportSnapshot(parsed.data, importMode);
+          setImportText('');
+          setStatusMsg({
+            type: 'ok',
+            text:
+              importMode === 'replace'
+                ? 'Base reemplazada con el respaldo JSON.'
+                : 'Respaldo JSON combinado correctamente.',
+          });
+        } catch (err) {
+          setStatusMsg({ type: 'err', text: 'El texto ingresado no es un JSON válido.' });
+        }
+      };
+
+      return (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[1px] flex items-center justify-center p-4"
+          onClick={onClose}
+        >
+          <div
+            className="w-full max-w-md surface-card rounded-2xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <IconDatabase className="w-4 h-4 accent-text" />
+                <h2 className="text-base font-bold text-main">Respaldo y Snapshots</h2>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-8 h-8 rounded-lg subtle-box flex items-center justify-center text-muted hover:text-main"
+              >
+                <IconX className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="subtle-box rounded-xl p-3.5 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold tracking-wider text-muted">
+                  INDEXEDDB + ESPEJO LOCAL
+                </span>
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">
+                  Al día
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="surface-card rounded-xl py-2.5 px-3 text-center">
+                  <div className="text-lg font-bold text-main">{data.libros.length}</div>
+                  <div className="text-xs text-muted">Libros</div>
+                </div>
+                <div className="surface-card rounded-xl py-2.5 px-3 text-center">
+                  <div className="text-lg font-bold text-main">{data.escritos.length}</div>
+                  <div className="text-xs text-muted">Escritos</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-main">Exportar Snapshot (JSON v1)</div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadJSON}
+                  className="h-10 px-3 rounded-xl accent-bg text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 transition-transform"
+                >
+                  <IconDownload className="w-4 h-4 shrink-0" />
+                  <span>Descargar JSON</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyJSON}
+                  className="h-10 px-3 rounded-xl subtle-box text-xs font-medium text-main flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 transition-transform"
+                >
+                  <IconCopy className="w-4 h-4 shrink-0" />
+                  <span>Copiar JSON</span>
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={handleShareJSON}
+                className="w-full h-10 px-3 rounded-xl subtle-box text-xs font-medium text-main flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+              >
+                <IconShare className="w-4 h-4 accent-text" />
+                <span>Compartir JSON</span>
+              </button>
+            </div>
+
+            <div className="space-y-2.5 pt-1 border-t border-theme">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-main">Importar Snapshot</span>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="h-8 px-3 rounded-xl subtle-box text-xs font-medium text-main flex items-center gap-1.5 active:scale-95 transition-transform"
+                >
+                  <IconUpload className="w-3.5 h-3.5 accent-text" />
+                  <span>Cargar JSON</span>
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".json,application/json,text/plain,application/octet-stream"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+              </div>
+
+              <textarea
+                rows={3}
+                value={importText}
+                onChange={(e) => setImportText(e.target.value)}
+                placeholder="O pega aquí el contenido JSON de tu respaldo..."
+                className="w-full p-2.5 rounded-xl text-xs font-mono resize-none"
+              />
+
+              {statusMsg && (
+                <div
+                  className={`text-xs rounded-xl px-3 py-2 border ${
+                    statusMsg.type === 'ok'
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                      : 'bg-red-500/10 border-red-500/30 text-red-400'
+                  }`}
+                >
+                  {statusMsg.text}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setImportMode('replace')}
+                  className={`h-9 rounded-xl text-xs font-medium border transition-colors ${
+                    importMode === 'replace'
+                      ? 'accent-soft-bg accent-border font-semibold'
+                      : 'subtle-box text-muted'
+                  }`}
+                >
+                  Reemplazar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setImportMode('merge')}
+                  className={`h-9 rounded-xl text-xs font-medium border transition-colors ${
+                    importMode === 'merge'
+                      ? 'accent-soft-bg accent-border font-semibold'
+                      : 'subtle-box text-muted'
+                  }`}
+                >
+                  Combinar
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleProcessImport}
+                className="w-full h-10 rounded-xl accent-bg text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+              >
+                <IconCheck className="w-4 h-4" />
+                <span>{importMode === 'replace' ? 'Reemplazar con JSON' : 'Combinar con JSON'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. Vista Inicio (Búsqueda Unificada, Filtros y Tarjetas de 1 Renglón)
+    // -------------------------------------------------------------------------
+    function HomeView({
+      libros,
+      sublibros,
+      escritos,
+      onOpenNewWrite,
+      onEditWrite,
+      onDeleteWrite,
+    }) {
+      const [searchText, setSearchText] = useState('');
+      const [selectedLibroId, setSelectedLibroId] = useState('todos');
+      const [selectedSublibroId, setSelectedSublibroId] = useState('');
+      const [filterUnidad, setFilterUnidad] = useState('');
+      const [filterSubunidad, setFilterSubunidad] = useState('');
+      const [readingEscrito, setReadingEscrito] = useState(null);
+
+      const librosMap = useMemo(() => {
+        const m = new Map();
+        libros.forEach((l) => m.set(l.id, l));
+        return m;
+      }, [libros]);
+
+      const sublibrosMap = useMemo(() => {
+        const m = new Map();
+        sublibros.forEach((s) => m.set(s.id, s));
+        return m;
+      }, [sublibros]);
+
+      const selectedLibro = useMemo(
+        () => (selectedLibroId !== 'todos' ? librosMap.get(selectedLibroId) : null),
+        [selectedLibroId, librosMap]
+      );
+
+      const availableSublibros = useMemo(() => {
+        if (!selectedLibro || !selectedLibro.tieneSublibros) return [];
+        return sublibros
+          .filter((s) => s.libroId === selectedLibro.id)
+          .sort((a, b) => a.orden - b.orden);
+      }, [selectedLibro, sublibros]);
+
+      useEffect(() => {
+        setSelectedSublibroId('');
+        setFilterUnidad('');
+        setFilterSubunidad('');
+      }, [selectedLibroId]);
+
+      const unitSuggestions = useMemo(() => {
+        if (!selectedLibro) return [];
+        const set = new Set();
+        escritos.forEach((e) => {
+          if (e.libroId !== selectedLibro.id) return;
+          if (selectedSublibroId && e.sublibroId !== selectedSublibroId) return;
+          if (e.unidad !== null && e.unidad !== '') set.add(String(e.unidad));
+        });
+        return Array.from(set);
+      }, [escritos, selectedLibro, selectedSublibroId]);
+
+      const subUnitSuggestions = useMemo(() => {
+        if (!selectedLibro) return [];
+        const set = new Set();
+        escritos.forEach((e) => {
+          if (e.libroId !== selectedLibro.id) return;
+          if (selectedSublibroId && e.sublibroId !== selectedSublibroId) return;
+          if (e.subunidad !== null && e.subunidad !== '') set.add(String(e.subunidad));
+        });
+        return Array.from(set);
+      }, [escritos, selectedLibro, selectedSublibroId]);
+
+      const formatLocation = (esc) => {
+        const lib = librosMap.get(esc.libroId);
+        const sub = esc.sublibroId ? sublibrosMap.get(esc.sublibroId) : null;
+        const isCap = lib?.tipoDivision === 'capitulos';
+        const parts = [];
+        if (lib) parts.push(lib.nombre);
+        if (sub) parts.push(sub.nombre);
+        if (esc.unidad !== null && esc.unidad !== '') {
+          parts.push(`${isCap ? 'Cap.' : 'Pág.'} ${esc.unidad}`);
+        }
+        if (esc.subunidad !== null && esc.subunidad !== '') {
+          parts.push(`${isCap ? 'Vers.' : 'Párr.'} ${esc.subunidad}`);
+        }
+        return parts.join(' · ');
+      };
+
+      const filteredEscritos = useMemo(() => {
+        const q = searchText.trim().toLowerCase();
+        const uFilter = filterUnidad.trim().toLowerCase();
+        const suFilter = filterSubunidad.trim().toLowerCase();
+
+        return escritos
+          .filter((esc) => {
+            if (selectedLibroId !== 'todos' && esc.libroId !== selectedLibroId) return false;
+            if (selectedSublibroId && esc.sublibroId !== selectedSublibroId) return false;
+            if (uFilter && !String(esc.unidad || '').toLowerCase().includes(uFilter)) return false;
+            if (suFilter && !String(esc.subunidad || '').toLowerCase().includes(suFilter)) return false;
+            if (q) {
+              const loc = formatLocation(esc).toLowerCase();
+              const text = esc.contenido.toLowerCase();
+              if (!text.includes(q) && !loc.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      }, [
+        escritos,
+        searchText,
+        selectedLibroId,
+        selectedSublibroId,
+        filterUnidad,
+        filterSubunidad,
+        librosMap,
+        sublibrosMap,
+      ]);
+
+      const hasActiveFilters =
+        searchText.trim() !== '' ||
+        selectedLibroId !== 'todos' ||
+        selectedSublibroId !== '' ||
+        filterUnidad.trim() !== '' ||
+        filterSubunidad.trim() !== '';
+
+      const clearAllFilters = () => {
+        setSearchText('');
+        setSelectedLibroId('todos');
+        setSelectedSublibroId('');
+        setFilterUnidad('');
+        setFilterSubunidad('');
+      };
+
+      const unitPlaceholder = selectedLibro?.tipoDivision === 'capitulos' ? 'Capítulo...' : 'Página...';
+      const subUnitPlaceholder = selectedLibro?.tipoDivision === 'capitulos' ? 'Verso...' : 'Párrafo...';
+
+      return (
+        <div className="space-y-3.5 pb-24">
+          {/* Barra superior unificada: Buscador + Selector único de Libro */}
+          <div className="surface-card rounded-2xl p-3 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 min-w-0">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none">
+                  <IconSearch className="w-4 h-4" />
+                </span>
+                <input
+                  type="text"
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  placeholder="Buscar escritos..."
+                  className="w-full h-10 pl-9 pr-3 rounded-xl text-sm"
+                />
+              </div>
+
+              <select
+                value={selectedLibroId}
+                onChange={(e) => setSelectedLibroId(e.target.value)}
+                aria-label="Seleccionar libro"
+                className="h-10 px-2.5 rounded-xl text-sm font-medium max-w-[140px] shrink-0"
+              >
+                <option value="todos">Todos</option>
+                {libros.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Filtros dinámicos según el libro seleccionado */}
+            {selectedLibro && (
+              <div
+                className={`grid gap-2 ${
+                  selectedLibro.tieneSublibros ? 'grid-cols-3' : 'grid-cols-2'
+                }`}
+              >
+                {selectedLibro.tieneSublibros && (
+                  <select
+                    value={selectedSublibroId}
+                    onChange={(e) => setSelectedSublibroId(e.target.value)}
+                    className="h-9 px-2.5 rounded-xl text-xs"
+                  >
+                    <option value="">Sublibro</option>
+                    {availableSublibros.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.nombre}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                <div>
+                  <input
+                    type="text"
+                    list="unit-filter-list"
+                    value={filterUnidad}
+                    onChange={(e) => setFilterUnidad(e.target.value)}
+                    placeholder={unitPlaceholder}
+                    className="w-full h-9 px-2.5 rounded-xl text-xs"
+                  />
+                  <datalist id="unit-filter-list">
+                    {unitSuggestions.map((u) => (
+                      <option key={u} value={u} />
+                    ))}
+                  </datalist>
+                </div>
+
+                <div>
+                  <input
+                    type="text"
+                    list="subunit-filter-list"
+                    value={filterSubunidad}
+                    onChange={(e) => setFilterSubunidad(e.target.value)}
+                    placeholder={subUnitPlaceholder}
+                    className="w-full h-9 px-2.5 rounded-xl text-xs"
+                  />
+                  <datalist id="subunit-filter-list">
+                    {subUnitSuggestions.map((su) => (
+                      <option key={su} value={su} />
+                    ))}
+                  </datalist>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between pt-0.5">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted">
+                  {filteredEscritos.length} {filteredEscritos.length === 1 ? 'escrito' : 'escritos'}
+                </span>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="text-xs accent-text font-medium hover:underline"
+                  >
+                    Limpiar
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onOpenNewWrite(selectedLibroId)}
+                className="h-9 px-3.5 rounded-xl accent-bg text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition-transform"
+              >
+                <IconPlus className="w-3.5 h-3.5" />
+                <span>Nuevo escrito</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Listado de tarjetitas uniformes de un solo renglón */}
+          {filteredEscritos.length === 0 ? (
+            <div className="surface-card rounded-2xl p-8 text-center space-y-2">
+              <p className="text-sm font-medium text-main">No hay escritos para mostrar</p>
+              <p className="text-xs text-muted">
+                {libros.length === 0
+                  ? 'Comienza registrando un libro en la pestaña Registrar.'
+                  : 'Pulsa "+ Nuevo escrito" o ajusta los filtros de búsqueda.'}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {filteredEscritos.map((esc) => {
+                const locLabel = formatLocation(esc);
+                const singleLinePreview = esc.contenido.replace(/\s+/g, ' ').trim();
+                return (
+                  <div
+                    key={esc.id}
+                    className="surface-card rounded-xl px-3 py-2 flex items-center justify-between gap-2.5 h-[56px]"
+                  >
+                    <div
+                      className="min-w-0 flex-1 cursor-pointer"
+                      onClick={() => setReadingEscrito(esc)}
+                    >
+                      <div className="text-[11px] font-semibold accent-text truncate leading-tight">
+                        {locLabel}
+                      </div>
+                      <div className="text-xs text-main truncate leading-snug mt-0.5">
+                        {singleLinePreview}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setReadingEscrito(esc)}
+                        title="Ver nota completa"
+                        className="w-8 h-8 rounded-lg subtle-box flex items-center justify-center text-muted hover:text-main active:scale-95 transition-transform"
+                      >
+                        <IconEye className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onEditWrite(esc)}
+                        title="Editar"
+                        className="w-8 h-8 rounded-lg subtle-box flex items-center justify-center text-muted hover:text-main active:scale-95 transition-transform"
+                      >
+                        <IconEdit className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteWrite(esc)}
+                        title="Eliminar"
+                        className="w-8 h-8 rounded-lg subtle-box flex items-center justify-center text-muted hover:text-red-400 active:scale-95 transition-transform"
+                      >
+                        <IconTrash className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {readingEscrito && (
+            <ReadEscritoModal
+              escrito={readingEscrito}
+              locationLabel={formatLocation(readingEscrito)}
+              onClose={() => setReadingEscrito(null)}
+              onEdit={onEditWrite}
+            />
+          )}
+        </div>
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. Vista Registrar (Alta y Gestión de Libros)
+    // -------------------------------------------------------------------------
+    function RegisterView({
+      libros,
+      sublibros,
+      onCreateLibro,
+      onUpdateLibro,
+      onDeleteLibro,
+    }) {
+      const [nombre, setNombre] = useState('');
+      const [tieneSublibros, setTieneSublibros] = useState(false);
+      const [tipoDivision, setTipoDivision] = useState('paginas');
+      const [draftSubs, setDraftSubs] = useState([]);
+      const [newSubName, setNewSubName] = useState('');
+      const [feedback, setFeedback] = useState(null);
+      const [editingLibro, setEditingLibro] = useState(null);
+
+      const handleAddDraftSub = () => {
+        const clean = newSubName.trim();
+        if (!clean) return;
+        setDraftSubs((prev) => [...prev, clean]);
+        setNewSubName('');
+      };
+
+      const handleRemoveDraftSub = (idx) => {
+        setDraftSubs((prev) => prev.filter((_, i) => i !== idx));
+      };
+
+      const handleRegisterSubmit = (e) => {
+        e.preventDefault();
+        if (!nombre.trim()) {
+          setFeedback({ type: 'err', text: 'Ingresa el nombre del libro.' });
+          return;
+        }
+        if (tieneSublibros && draftSubs.length === 0) {
+          setFeedback({ type: 'err', text: 'Agrega al menos un sublibro.' });
+          return;
+        }
+
+        const newLib = normalizeLibro({
+          nombre: nombre.trim(),
+          tieneSublibros,
+          tipoDivision,
+        });
+
+        const newSubRecords = tieneSublibros
+          ? draftSubs.map((subName, idx) =>
+              normalizeSublibro({
+                libroId: newLib.id,
+                nombre: subName,
+                orden: idx + 1,
+              })
+            )
+          : [];
+
+        onCreateLibro(newLib, newSubRecords);
+        setNombre('');
+        setTieneSublibros(false);
+        setTipoDivision('paginas');
+        setDraftSubs([]);
+        setNewSubName('');
+        setFeedback({ type: 'ok', text: `Libro "${newLib.nombre}" registrado.` });
+        setTimeout(() => setFeedback(null), 2500);
+      };
+
+      return (
+        <div className="space-y-5 pb-24">
+          <div className="surface-card rounded-2xl p-4 space-y-4">
+            <h2 className="text-base font-bold text-main">Registrar nuevo libro</h2>
+
+            <form onSubmit={handleRegisterSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-muted mb-1">
+                  Nombre del libro *
+                </label>
+                <input
+                  type="text"
+                  value={nombre}
+                  onChange={(e) => setNombre(e.target.value)}
+                  placeholder="Ej. Citas, Edades, Sellos, Biblia..."
+                  className="w-full h-10 px-3 rounded-xl text-sm"
+                />
+              </div>
+
+              <div className="subtle-box rounded-xl p-3.5 flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-medium text-main">¿Tiene sublibros?</div>
+                  <div className="text-xs text-muted">
+                    Para obras como la Biblia (en Inicio solo aparecerá el libro principal).
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTieneSublibros((v) => !v)}
+                  className={`w-12 h-6 rounded-full transition-colors p-0.5 shrink-0 ${
+                    tieneSublibros ? 'accent-bg' : 'bg-slate-600'
+                  }`}
+                >
+                  <span
+                    className={`block w-5 h-5 rounded-full bg-white transition-transform ${
+                      tieneSublibros ? 'translate-x-6' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-muted mb-1.5">Organización</label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setTipoDivision('paginas')}
+                    className={`h-10 rounded-xl text-sm font-medium border transition-colors ${
+                      tipoDivision === 'paginas'
+                        ? 'accent-soft-bg accent-border font-semibold'
+                        : 'subtle-box text-muted'
+                    }`}
+                  >
+                    Por páginas
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTipoDivision('capitulos')}
+                    className={`h-10 rounded-xl text-sm font-medium border transition-colors ${
+                      tipoDivision === 'capitulos'
+                        ? 'accent-soft-bg accent-border font-semibold'
+                        : 'subtle-box text-muted'
+                    }`}
+                  >
+                    Por capítulos
+                  </button>
+                </div>
+              </div>
+
+              {tieneSublibros && (
+                <div className="subtle-box rounded-xl p-3.5 space-y-2.5">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-muted">
+                    SUBLIBROS ({draftSubs.length})
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={newSubName}
+                      onChange={(e) => setNewSubName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddDraftSub();
+                        }
+                      }}
+                      placeholder="Añadir sublibro (ej. Génesis)..."
+                      className="flex-1 h-10 px-3 rounded-xl text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddDraftSub}
+                      title="Agregar sublibro"
+                      className="w-10 h-10 rounded-xl accent-bg flex items-center justify-center shrink-0 active:scale-95 transition-transform"
+                    >
+                      <IconPlus className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {draftSubs.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {draftSubs.map((subName, idx) => (
+                        <span
+                          key={`${subName}-${idx}`}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg surface-card text-xs text-main"
+                        >
+                          {subName}
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveDraftSub(idx)}
+                            className="text-muted hover:text-red-400"
+                          >
+                            <IconX className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {feedback && (
+                <div
+                  className={`text-xs rounded-xl px-3 py-2 border ${
+                    feedback.type === 'ok'
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                      : 'bg-red-500/10 border-red-500/30 text-red-400'
+                  }`}
+                >
+                  {feedback.text}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="w-full h-11 rounded-xl accent-bg text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.99] transition-transform"
+              >
+                <IconCheck className="w-4 h-4" />
+                <span>Registrar libro</span>
+              </button>
+            </form>
+          </div>
+
+          {/* Lista de libros registrados */}
+          <div className="space-y-2.5">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted px-1">
+              LIBROS REGISTRADOS ({libros.length})
+            </h3>
+
+            {libros.length === 0 ? (
+              <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
+                Aún no hay libros registrados.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {libros.map((lib) => {
+                  const libSubs = sublibros.filter((s) => s.libroId === lib.id);
+                  return (
+                    <div
+                      key={lib.id}
+                      className="surface-card rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-main truncate">
+                          {lib.nombre}
+                        </div>
+                        <div className="text-xs text-muted truncate">
+                          {lib.tipoDivision === 'capitulos' ? 'Por capítulos' : 'Por páginas'}
+                          {lib.tieneSublibros ? ` · ${libSubs.length} sublibros` : ''}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setEditingLibro(lib)}
+                          title="Editar libro"
+                          className="w-8 h-8 rounded-lg subtle-box flex items-center justify-center text-muted hover:text-main active:scale-95 transition-transform"
+                        >
+                          <IconEdit className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteLibro(lib)}
+                          title="Eliminar libro"
+                          className="w-8 h-8 rounded-lg subtle-box flex items-center justify-center text-muted hover:text-red-400 active:scale-95 transition-transform"
+                        >
+                          <IconTrash className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {editingLibro && (
+            <EditBookModal
+              libro={editingLibro}
+              existingSublibros={sublibros.filter((s) => s.libroId === editingLibro.id)}
+              onClose={() => setEditingLibro(null)}
+              onSave={onUpdateLibro}
+            />
+          )}
+        </div>
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. Componente Principal App
+    // -------------------------------------------------------------------------
+    function App() {
+      const [theme, setTheme] = useState(() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) || 'null');
+          if (saved && saved.gender && saved.brightness) return saved;
+        } catch (e) {}
+        return { gender: 'masculino', brightness: 'oscuro' };
+      });
+
+      const [activeTab, setActiveTab] = useState('inicio');
+      const [loading, setLoading] = useState(true);
+      const [dbState, setDbState] = useState({
+        libros: [],
+        sublibros: [],
+        escritos: [],
+        tombstones: [],
+      });
+
+      const [writeModalState, setWriteModalState] = useState({
+        open: false,
+        escrito: null,
+        defaultLibroId: 'todos',
+      });
+      const [backupOpen, setBackupOpen] = useState(false);
+      const [confirmTarget, setConfirmTarget] = useState(null);
+
+      useEffect(() => {
+        applyThemeVars(theme.gender, theme.brightness);
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(theme));
+        } catch (e) {}
+      }, [theme]);
+
+      useEffect(() => {
+        loadAllFromDB().then((loaded) => {
+          setDbState(loaded);
+          setLoading(false);
+        });
+      }, []);
+
+      const toggleGender = () =>
+        setTheme((prev) => ({
+          ...prev,
+          gender: prev.gender === 'masculino' ? 'femenino' : 'masculino',
+        }));
+
+      const toggleBrightness = () =>
+        setTheme((prev) => ({
+          ...prev,
+          brightness: prev.brightness === 'oscuro' ? 'claro' : 'oscuro',
+        }));
+
+      // Operaciones CRUD Incrementales
+      const handleCreateLibro = async (newLib, newSubs) => {
+        const nextState = {
+          ...dbState,
+          libros: [...dbState.libros, newLib],
+          sublibros: [...dbState.sublibros, ...newSubs],
+        };
+        setDbState(nextState);
+        saveMirror(nextState);
+        await putRecords('libros', [newLib]);
+        if (newSubs.length > 0) await putRecords('sublibros', newSubs);
+      };
+
+      const handleUpdateLibro = async (updatedLib, updatedSubs) => {
+        const oldSubIds = dbState.sublibros
+          .filter((s) => s.libroId === updatedLib.id)
+          .map((s) => s.id);
+        const newSubIds = new Set(updatedSubs.map((s) => s.id));
+        const removedSubIds = oldSubIds.filter((id) => !newSubIds.has(id));
+        const now = new Date().toISOString();
+        const newTombs = removedSubIds.map((id) =>
+          normalizeTombstone({ id, entityType: 'sublibros', deletedAt: now })
+        );
+
+        const nextState = {
+          ...dbState,
+          libros: dbState.libros.map((l) => (l.id === updatedLib.id ? updatedLib : l)),
+          sublibros: [
+            ...dbState.sublibros.filter((s) => s.libroId !== updatedLib.id),
+            ...updatedSubs,
+          ],
+          tombstones: [...dbState.tombstones, ...newTombs],
+        };
+        setDbState(nextState);
+        saveMirror(nextState);
+        await putRecords('libros', [updatedLib]);
+        if (removedSubIds.length > 0) await deleteRecords('sublibros', removedSubIds);
+        if (updatedSubs.length > 0) await putRecords('sublibros', updatedSubs);
+        if (newTombs.length > 0) await putRecords('tombstones', newTombs);
+      };
+
+      const handleConfirmDelete = async () => {
+        if (!confirmTarget) return;
+        const now = new Date().toISOString();
+
+        if (confirmTarget.type === 'escrito') {
+          const escId = confirmTarget.item.id;
+          const tomb = normalizeTombstone({ id: escId, entityType: 'escritos', deletedAt: now });
+          const nextState = {
+            ...dbState,
+            escritos: dbState.escritos.filter((e) => e.id !== escId),
+            tombstones: [...dbState.tombstones, tomb],
+          };
+          setDbState(nextState);
+          saveMirror(nextState);
+          await deleteRecords('escritos', [escId]);
+          await putRecords('tombstones', [tomb]);
+        } else if (confirmTarget.type === 'libro') {
+          const libId = confirmTarget.item.id;
+          const childSubIds = dbState.sublibros
+            .filter((s) => s.libroId === libId)
+            .map((s) => s.id);
+          const childEscIds = dbState.escritos
+            .filter((e) => e.libroId === libId)
+            .map((e) => e.id);
+
+          const newTombs = [
+            normalizeTombstone({ id: libId, entityType: 'libros', deletedAt: now }),
+            ...childSubIds.map((id) =>
+              normalizeTombstone({ id, entityType: 'sublibros', deletedAt: now })
+            ),
+            ...childEscIds.map((id) =>
+              normalizeTombstone({ id, entityType: 'escritos', deletedAt: now })
+            ),
+          ];
+
+          const nextState = {
+            libros: dbState.libros.filter((l) => l.id !== libId),
+            sublibros: dbState.sublibros.filter((s) => s.libroId !== libId),
+            escritos: dbState.escritos.filter((e) => e.libroId !== libId),
+            tombstones: [...dbState.tombstones, ...newTombs],
+          };
+          setDbState(nextState);
+          saveMirror(nextState);
+          await deleteRecords('libros', [libId]);
+          if (childSubIds.length > 0) await deleteRecords('sublibros', childSubIds);
+          if (childEscIds.length > 0) await deleteRecords('escritos', childEscIds);
+          await putRecords('tombstones', newTombs);
+        }
+
+        setConfirmTarget(null);
+      };
+
+      const handleSaveEscrito = async (payload) => {
+        const now = new Date().toISOString();
+        const isEdit = Boolean(payload.id);
+        const normalized = normalizeEscrito({
+          ...payload,
+          id: payload.id || genId('esc'),
+          createdAt: payload.createdAt || now,
+          updatedAt: now,
+        });
+
+        const nextEscritos = isEdit
+          ? dbState.escritos.map((e) => (e.id === normalized.id ? normalized : e))
+          : [normalized, ...dbState.escritos];
+
+        const nextState = {
+          ...dbState,
+          escritos: nextEscritos,
+        };
+        setDbState(nextState);
+        saveMirror(nextState);
+        await putRecords('escritos', [normalized]);
+      };
+
+      const handleImportSnapshot = async (snapData, mode) => {
+        const incoming = {
+          libros: (snapData.libros || []).map(normalizeLibro),
+          sublibros: (snapData.sublibros || []).map(normalizeSublibro),
+          escritos: (snapData.escritos || []).map(normalizeEscrito),
+          tombstones: (snapData.tombstones || []).map(normalizeTombstone),
+        };
+
+        if (mode === 'replace') {
+          setDbState(incoming);
+          await replaceAllInDB(incoming);
+          return;
+        }
+
+        // Modo Combinar
+        const mergeById = (existingArr, incomingArr) => {
+          const map = new Map();
+          existingArr.forEach((item) => map.set(item.id, item));
+          incomingArr.forEach((item) => {
+            const current = map.get(item.id);
+            if (!current || new Date(item.updatedAt || 0) >= new Date(current.updatedAt || 0)) {
+              map.set(item.id, item);
+            }
+          });
+          return Array.from(map.values());
+        };
+
+        const mergedTombsMap = new Map();
+        [...dbState.tombstones, ...incoming.tombstones].forEach((t) =>
+          mergedTombsMap.set(`${t.entityType}:${t.id}`, t)
+        );
+        const mergedTombstones = Array.from(mergedTombsMap.values());
+        const deletedIds = new Set(mergedTombstones.map((t) => t.id));
+
+        const mergedState = {
+          libros: mergeById(dbState.libros, incoming.libros).filter((r) => !deletedIds.has(r.id)),
+          sublibros: mergeById(dbState.sublibros, incoming.sublibros).filter(
+            (r) => !deletedIds.has(r.id)
+          ),
+          escritos: mergeById(dbState.escritos, incoming.escritos).filter(
+            (r) => !deletedIds.has(r.id)
+          ),
+          tombstones: mergedTombstones,
+        };
+
+        setDbState(mergedState);
+        await replaceAllInDB(mergedState);
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col app-bg">
+          <Header
+            gender={theme.gender}
+            brightness={theme.brightness}
+            onToggleGender={toggleGender}
+            onToggleBrightness={toggleBrightness}
+            onOpenBackup={() => setBackupOpen(true)}
+          />
+
+          <main className="flex-1 max-w-xl w-full mx-auto px-4 pt-4">
+            {loading ? (
+              <div className="py-12 text-center text-xs text-muted">Cargando escritos...</div>
+            ) : activeTab === 'inicio' ? (
+              <HomeView
+                libros={dbState.libros}
+                sublibros={dbState.sublibros}
+                escritos={dbState.escritos}
+                onOpenNewWrite={(defaultLibroId) =>
+                  setWriteModalState({ open: true, escrito: null, defaultLibroId })
+                }
+                onEditWrite={(esc) =>
+                  setWriteModalState({ open: true, escrito: esc, defaultLibroId: esc.libroId })
+                }
+                onDeleteWrite={(esc) =>
+                  setConfirmTarget({ type: 'escrito', item: esc, title: '¿Eliminar este escrito?' })
+                }
+              />
+            ) : (
+              <RegisterView
+                libros={dbState.libros}
+                sublibros={dbState.sublibros}
+                onCreateLibro={handleCreateLibro}
+                onUpdateLibro={handleUpdateLibro}
+                onDeleteLibro={(lib) =>
+                  setConfirmTarget({
+                    type: 'libro',
+                    item: lib,
+                    title: `¿Eliminar "${lib.nombre}"?`,
+                  })
+                }
+              />
+            )}
+          </main>
+
+          {/* Barra de navegación inferior fija */}
+          <nav className="fixed bottom-0 inset-x-0 z-30 app-bg border-t border-theme pb-safe">
+            <div className="max-w-xl mx-auto grid grid-cols-2 h-16">
+              <button
+                type="button"
+                onClick={() => setActiveTab('inicio')}
+                className={`flex flex-col items-center justify-center gap-1 transition-colors ${
+                  activeTab === 'inicio' ? 'accent-text font-semibold' : 'text-muted'
+                }`}
+              >
+                <IconHome className="w-5 h-5" />
+                <span className="text-[11px]">Inicio</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('registrar')}
+                className={`flex flex-col items-center justify-center gap-1 transition-colors ${
+                  activeTab === 'registrar' ? 'accent-text font-semibold' : 'text-muted'
+                }`}
+              >
+                <IconBookOpen className="w-5 h-5" />
+                <span className="text-[11px]">Registrar</span>
+              </button>
+            </div>
+          </nav>
+
+          {writeModalState.open && (
+            <WriteModal
+              libros={dbState.libros}
+              sublibros={dbState.sublibros}
+              initialEscrito={writeModalState.escrito}
+              defaultLibroId={writeModalState.defaultLibroId}
+              onClose={() =>
+                setWriteModalState({ open: false, escrito: null, defaultLibroId: 'todos' })
+              }
+              onSave={handleSaveEscrito}
+            />
+          )}
+
+          {backupOpen && (
+            <BackupModal
+              data={dbState}
+              onClose={() => setBackupOpen(false)}
+              onImportSnapshot={handleImportSnapshot}
+            />
+          )}
+
+          {confirmTarget && (
+            <ConfirmModal
+              title={confirmTarget.title}
+              onCancel={() => setConfirmTarget(null)}
+              onConfirm={handleConfirmDelete}
+            />
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+Carpeta local de librerías offline (www/vendor/)
+===============================================
+Aquí se alojan los 4 scripts locales que usa www/index.html:
+- tailwindcss.js
+- react.production.min.js
+- react-dom.production.min.js
+- babel.min.js
+
+Nota importante:
+- Al compilar en GitHub Actions (.github/workflows/build-apk.yml), el flujo descarga automáticamente estos 4 archivos dentro de www/vendor/ antes de ejecutar `npx cap sync android`, dejándolos incrustados dentro de Escritos.apk para uso 100% sin internet.
+- Si deseas probar www/index.html en tu PC sin subirlo a GitHub, ejecuta `descargar-cdn.bat` (Windows) o `descargar-cdn.sh` (Linux/macOS) para llenar esta carpeta.

@@ -1,0 +1,89 @@
+name: Compilar APK Escritos
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-android-apk:
+    name: Generar Escritos.apk con Capacitor
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Configurar Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Empaquetar librerías CDN en www/vendor/ (100% offline)
+        run: |
+          mkdir -p www/vendor
+          curl -fSL --retry 3 "https://cdn.tailwindcss.com" -o www/vendor/tailwindcss.js
+          curl -fSL --retry 3 "https://unpkg.com/react@18/umd/react.production.min.js" -o www/vendor/react.production.min.js
+          curl -fSL --retry 3 "https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" -o www/vendor/react-dom.production.min.js
+          curl -fSL --retry 3 "https://unpkg.com/@babel/standalone/babel.min.js" -o www/vendor/babel.min.js
+          ls -lh www/vendor/
+
+      - name: Instalar dependencias de Capacitor
+        run: npm install
+
+      - name: Agregar plataforma Android
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: Generar iconos adaptativos y splash screens desde assets/
+        run: npx @capacitor/assets generate --android
+
+      - name: Configurar nombre "Escritos", fondo #2A5381 y permisos de almacenamiento
+        run: |
+          STRINGS_FILE="android/app/src/main/res/values/strings.xml"
+          if [ -f "$STRINGS_FILE" ]; then
+            sed -i 's|<string name="app_name">.*</string>|<string name="app_name">Escritos</string>|g' "$STRINGS_FILE"
+            sed -i 's|<string name="title_activity_main">.*</string>|<string name="title_activity_main">Escritos</string>|g' "$STRINGS_FILE"
+          fi
+          BG_XML="android/app/src/main/res/values/ic_launcher_background.xml"
+          if [ -f "$BG_XML" ]; then
+            sed -i 's|#FFFFFF|#2A5381|gi' "$BG_XML"
+          fi
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST" ] && ! grep -q "WRITE_EXTERNAL_STORAGE" "$MANIFEST"; then
+            sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />|g' "$MANIFEST"
+          fi
+
+      - name: Sincronizar archivos web locales (www/) con Android
+        run: npx cap sync android
+
+      - name: Compilar APK Debug con Gradle
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Preparar archivo final Escritos.apk
+        run: |
+          mkdir -p dist-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist-apk/Escritos.apk
+          ls -lh dist-apk/Escritos.apk
+
+      - name: Subir Escritos.apk como artefacto descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Escritos-APK
+          path: dist-apk/Escritos.apk
+          retention-days: 30
