@@ -599,6 +599,12 @@
       </svg>
     );
 
+    const IconChevronDown = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="6 9 12 15 18 9" />
+      </svg>
+    );
+
     // -------------------------------------------------------------------------
     // 5. Cabecera Superior
     // -------------------------------------------------------------------------
@@ -1716,6 +1722,233 @@
       );
     }
 
+    function BookFilterModal({
+      libros,
+      sublibrosCountByLibro,
+      escritosCountByLibro,
+      totalEscritosCount,
+      selectedLibroId,
+      brightness,
+      onSelect,
+      onClose,
+    }) {
+      const [query, setQuery] = useState('');
+
+      useEffect(() => {
+        const handleKey = (e) => {
+          if (e.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', handleKey);
+        return () => window.removeEventListener('keydown', handleKey);
+      }, [onClose]);
+
+      const normalizedQuery = query.trim().toLowerCase();
+      const filteredLibros = useMemo(() => {
+        if (!normalizedQuery) return libros;
+        return libros.filter((l) => l.nombre.toLowerCase().includes(normalizedQuery));
+      }, [libros, normalizedQuery]);
+
+      const showTodos = !normalizedQuery || 'todos los libros'.includes(normalizedQuery);
+
+      return (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-3 sm:p-4"
+          onClick={onClose}
+        >
+          <div
+            className="w-full max-w-md surface-card rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 pt-4 pb-3 border-b border-theme space-y-3 shrink-0">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-lg accent-soft-bg flex items-center justify-center shrink-0">
+                    <IconBookOpen className="w-4 h-4 accent-text" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-base font-bold text-main leading-tight">Filtrar por libro</h2>
+                    <p className="text-[11px] text-muted truncate">
+                      {libros.length} {libros.length === 1 ? 'libro registrado' : 'libros registrados'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Cerrar selector de libros"
+                  className="w-8 h-8 rounded-lg subtle-box flex items-center justify-center text-muted hover:text-main shrink-0 active:scale-95 transition-transform"
+                >
+                  <IconX className="w-4 h-4" />
+                </button>
+              </div>
+
+              {libros.length > 4 && (
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none">
+                    <IconSearch className="w-3.5 h-3.5" />
+                  </span>
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Buscar libro..."
+                    className="w-full h-9 pl-8 pr-8 rounded-xl text-xs"
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery('')}
+                      aria-label="Limpiar búsqueda de libro"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-md flex items-center justify-center text-muted hover:text-main"
+                    >
+                      <IconX className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="p-3 overflow-y-auto space-y-2">
+              {showTodos && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelect('todos');
+                    onClose();
+                  }}
+                  className={`w-full text-left rounded-xl px-3.5 py-2.5 border flex items-center justify-between gap-3 transition-all active:scale-[0.99] ${
+                    selectedLibroId === 'todos'
+                      ? 'accent-soft-bg accent-border'
+                      : 'subtle-box hover:opacity-95'
+                  }`}
+                >
+                  <div className="min-w-0 flex items-center gap-2.5 flex-1">
+                    <span className="w-3.5 h-3.5 rounded-full shrink-0 flex items-center justify-center accent-soft-bg">
+                      <span
+                        className="w-1.5 h-1.5 rounded-full"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                      />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-semibold text-main truncate">Todos los libros</div>
+                      <div className="text-[11px] text-muted truncate">Mostrar escritos sin filtrar por libro</div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg surface-card text-muted">
+                      {totalEscritosCount}
+                    </span>
+                    <span
+                      className={`w-5 h-5 rounded-full flex items-center justify-center border ${
+                        selectedLibroId === 'todos' ? 'accent-bg border-transparent' : 'border-theme'
+                      }`}
+                    >
+                      {selectedLibroId === 'todos' && <IconCheck className="w-3 h-3" />}
+                    </span>
+                  </div>
+                </button>
+              )}
+
+              {filteredLibros.length === 0 ? (
+                <div className="py-6 text-center text-xs text-muted">
+                  No se encontraron libros con ese nombre.
+                </div>
+              ) : (
+                filteredLibros.map((lib) => {
+                  const colorStyles = getBookColorStyles(lib.color, brightness);
+                  const isSelected = selectedLibroId === lib.id;
+                  const notesCount = escritosCountByLibro.get(lib.id) || 0;
+                  const subCount = sublibrosCountByLibro.get(lib.id) || 0;
+
+                  return (
+                    <button
+                      key={lib.id}
+                      type="button"
+                      onClick={() => {
+                        onSelect(lib.id);
+                        onClose();
+                      }}
+                      className={`w-full text-left rounded-xl px-3.5 py-2.5 border flex items-center justify-between gap-3 transition-all active:scale-[0.99] ${
+                        colorStyles
+                          ? ''
+                          : isSelected
+                          ? 'accent-soft-bg accent-border'
+                          : 'subtle-box hover:opacity-95'
+                      }`}
+                      style={
+                        colorStyles
+                          ? {
+                              ...colorStyles.cardStyle,
+                              ...(isSelected ? { boxShadow: `0 0 0 1.5px ${colorStyles.hex}` } : {}),
+                            }
+                          : undefined
+                      }
+                    >
+                      <div className="min-w-0 flex items-center gap-2.5 flex-1">
+                        {colorStyles ? (
+                          <span
+                            className="w-3.5 h-3.5 rounded-full shrink-0 shadow-sm ring-2 ring-white/25"
+                            style={{ backgroundColor: colorStyles.hex }}
+                          />
+                        ) : (
+                          <span className="w-3.5 h-3.5 rounded-full shrink-0 border border-dashed border-theme opacity-65" />
+                        )}
+
+                        <div className="min-w-0 flex-1">
+                          <div
+                            className={`text-sm font-semibold truncate ${colorStyles ? '' : 'text-main'}`}
+                            style={colorStyles ? { color: colorStyles.labelColor } : undefined}
+                          >
+                            {lib.nombre}
+                          </div>
+                          <div className="text-[11px] text-muted truncate">
+                            {lib.tipoDivision === 'capitulos' ? 'Por capítulos' : 'Por páginas'}
+                            {lib.tieneSublibros ? ` · ${subCount} sublibros` : ''}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span
+                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-lg ${
+                            colorStyles ? '' : 'surface-card text-muted'
+                          }`}
+                          style={colorStyles ? colorStyles.badgeStyle : undefined}
+                        >
+                          {notesCount}
+                        </span>
+                        <span
+                          className={`w-5 h-5 rounded-full flex items-center justify-center border ${
+                            !colorStyles && isSelected
+                              ? 'accent-bg border-transparent'
+                              : !colorStyles
+                              ? 'border-theme'
+                              : ''
+                          }`}
+                          style={
+                            colorStyles
+                              ? isSelected
+                                ? { backgroundColor: colorStyles.hex, borderColor: colorStyles.hex }
+                                : { borderColor: colorStyles.cardStyle.borderColor }
+                              : undefined
+                          }
+                        >
+                          {isSelected && (
+                            <IconCheck className={`w-3 h-3 ${colorStyles ? 'text-white' : ''}`} />
+                          )}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     // -------------------------------------------------------------------------
     // 7. Vista Inicio (Búsqueda Unificada, Filtros y Tarjetas de 1 Renglón)
     // -------------------------------------------------------------------------
@@ -1734,6 +1967,7 @@
       const [filterUnidad, setFilterUnidad] = useState('');
       const [filterSubunidad, setFilterSubunidad] = useState('');
       const [readingEscrito, setReadingEscrito] = useState(null);
+      const [bookFilterOpen, setBookFilterOpen] = useState(false);
 
       const librosMap = useMemo(() => {
         const m = new Map();
@@ -1747,9 +1981,30 @@
         return m;
       }, [sublibros]);
 
+      const escritosCountByLibro = useMemo(() => {
+        const m = new Map();
+        escritos.forEach((e) => {
+          m.set(e.libroId, (m.get(e.libroId) || 0) + 1);
+        });
+        return m;
+      }, [escritos]);
+
+      const sublibrosCountByLibro = useMemo(() => {
+        const m = new Map();
+        sublibros.forEach((s) => {
+          m.set(s.libroId, (m.get(s.libroId) || 0) + 1);
+        });
+        return m;
+      }, [sublibros]);
+
       const selectedLibro = useMemo(
         () => (selectedLibroId !== 'todos' ? librosMap.get(selectedLibroId) : null),
         [selectedLibroId, librosMap]
+      );
+
+      const selectedLibroColorStyles = useMemo(
+        () => (selectedLibro ? getBookColorStyles(selectedLibro.color, brightness) : null),
+        [selectedLibro, brightness]
       );
 
       const availableSublibros = useMemo(() => {
@@ -1869,19 +2124,40 @@
                 />
               </div>
 
-              <select
-                value={selectedLibroId}
-                onChange={(e) => setSelectedLibroId(e.target.value)}
+              <button
+                type="button"
+                onClick={() => setBookFilterOpen(true)}
                 aria-label="Seleccionar libro"
-                className="h-10 px-2.5 rounded-xl text-sm font-medium max-w-[140px] shrink-0"
+                className={`h-10 px-2.5 rounded-xl text-sm font-medium max-w-[165px] shrink-0 flex items-center gap-2 border transition-all active:scale-[0.98] ${
+                  selectedLibroColorStyles ? '' : 'subtle-box text-main'
+                }`}
+                style={
+                  selectedLibroColorStyles
+                    ? {
+                        background: selectedLibroColorStyles.cardStyle.background,
+                        borderColor: selectedLibroColorStyles.cardStyle.borderColor,
+                        color: selectedLibroColorStyles.labelColor,
+                      }
+                    : undefined
+                }
               >
-                <option value="todos">Todos</option>
-                {libros.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.nombre}
-                  </option>
-                ))}
-              </select>
+                {selectedLibro ? (
+                  selectedLibroColorStyles ? (
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-white/30"
+                      style={{ backgroundColor: selectedLibroColorStyles.hex }}
+                    />
+                  ) : (
+                    <IconBookOpen className="w-3.5 h-3.5 text-muted shrink-0" />
+                  )
+                ) : (
+                  <IconBookOpen className="w-3.5 h-3.5 accent-text shrink-0" />
+                )}
+                <span className="truncate">
+                  {selectedLibro ? selectedLibro.nombre : 'Todos'}
+                </span>
+                <IconChevronDown className="w-3.5 h-3.5 opacity-75 shrink-0 ml-auto" />
+              </button>
             </div>
 
             {/* Filtros dinámicos según el libro seleccionado */}
@@ -2056,6 +2332,19 @@
               brightness={brightness}
               onClose={() => setReadingEscrito(null)}
               onEdit={onEditWrite}
+            />
+          )}
+
+          {bookFilterOpen && (
+            <BookFilterModal
+              libros={libros}
+              sublibrosCountByLibro={sublibrosCountByLibro}
+              escritosCountByLibro={escritosCountByLibro}
+              totalEscritosCount={escritos.length}
+              selectedLibroId={selectedLibroId}
+              brightness={brightness}
+              onSelect={setSelectedLibroId}
+              onClose={() => setBookFilterOpen(false)}
             />
           )}
         </div>
