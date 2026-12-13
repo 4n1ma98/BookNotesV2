@@ -48,7 +48,7 @@ jobs:
       - name: Generar iconos adaptativos y splash screens desde assets/
         run: npx @capacitor/assets generate --android
 
-      - name: Configurar nombre "Escritos", fondo #2A5381 y permisos de almacenamiento
+      - name: Configurar nombre "Escritos", fondo #1A273A y permisos de almacenamiento
         run: |
           STRINGS_FILE="android/app/src/main/res/values/strings.xml"
           if [ -f "$STRINGS_FILE" ]; then
@@ -57,7 +57,7 @@ jobs:
           fi
           BG_XML="android/app/src/main/res/values/ic_launcher_background.xml"
           if [ -f "$BG_XML" ]; then
-            sed -i 's|#FFFFFF|#2A5381|gi' "$BG_XML"
+            sed -i 's|#FFFFFF|#1A273A|gi' "$BG_XML"
           fi
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if [ -f "$MANIFEST" ] && ! grep -q "WRITE_EXTERNAL_STORAGE" "$MANIFEST"; then
