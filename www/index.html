@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#192231" />
   <title>Escritos</title>
+  <link rel="icon" type="image/png" href="./icon.png" />
   <script src="./vendor/tailwindcss.js"></script>
   <script src="./vendor/react.production.min.js"></script>
   <script src="./vendor/react-dom.production.min.js"></script>
@@ -733,9 +734,11 @@
         <header className="sticky top-0 z-30 app-bg border-b border-theme pt-safe">
           <div className="max-w-xl mx-auto px-4 h-14 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg accent-soft-bg flex items-center justify-center">
-                <IconBookOpen className="w-4 h-4 accent-text" />
-              </div>
+              <img
+                src="./icon.png"
+                alt="Escritos"
+                className="w-8 h-8 rounded-lg object-cover shrink-0 border border-theme shadow-sm"
+              />
               <h1 className="text-lg font-bold tracking-tight text-main">Escritos</h1>
             </div>
 
